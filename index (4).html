@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Somani Home Finders Plot Assistant</title>
+<meta name="claude:search" content="A Hinglish chat assistant for Somani Home Finders. A visitor says whether they want to buy or sell a plot in Greater Noida or YEIDA, answers a few questions, and sends the details on WhatsApp.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#eef2ee;--card:#fff;--ink:#14261f;--brand:#0f5c46;--on:#fff;--line:#b9c9c0;--mark:#e8b423}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a16;--card:#1b2a24;--ink:#e8f0ec;--brand:#6fd3ae;--on:#08231a;--line:#3a5248}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a16;--card:#1b2a24;--ink:#e8f0ec;--brand:#6fd3ae;--on:#08231a;--line:#3a5248}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Mukta",system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin:0;padding-bottom:10px;border-bottom:4px solid var(--mark)}
+.m{background:var(--card);padding:10px 14px;border-radius:4px 16px 16px 16px;margin:12px 40px 0 0;width:fit-content}
+.u{background:var(--brand);color:var(--on);border-radius:16px 4px 16px 16px;margin:12px 0 0 auto}
+#in{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+button,input,.send{font:inherit;padding:10px 16px;border-radius:8px;border:1.5px solid var(--brand);background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+input{flex:1;min-width:0}
+.send{background:var(--brand);color:var(--on);text-decoration:none;text-align:center;width:100%}
+#err{width:100%}
+</style>
+</head>
+<body>
+<main>
+<h1>Somani Home Finders</h1>
+<p><button type="button" id="lang">English</button></p>
+<div id="log" aria-live="polite"></div>
+<div id="in"></div>
+</main>
+<script>
+const PHONE='919310365878';
+const log=document.getElementById('log'),box=document.getElementById('in');
+let data=[],steps=[],i=0,en=false;
+const EN={'काम':'Purpose','नमस्ते! आप plot खरीदना चाहते हैं या बेचना?':'Hello! Do you want to buy or sell a plot?','खरीदना है':'Buy','बेचना है':'Sell','किस sector में?':'Which sector?','कोई और':'Other','Plot का size क्या है? (sq. metre)':'What is the plot size? (sq. metre)','जैसे 120 या 200':'e.g. 120 or 200','नाम':'Name','आपका नाम?':'Your name?','नाम लिखें':'Type your name','आपका mobile number?':'Your mobile number?','10 अंकों का number':'10-digit number','आपका budget कितना है?':'What is your budget?','जैसे 50 लाख':'e.g. 50 lakh','कब तक':'Timeline','कब तक खरीदना चाहते हैं?':'When do you want to buy?','1 महीने में':'Within 1 month','3 महीने में':'Within 3 months','अभी जानकारी ले रहे हैं':'Just exploring','आपको क्या rate या कीमत चाहिए?':'What rate or price do you expect?','जैसे 60 लाख':'e.g. 60 lakh','कब तक बेचना चाहते हैं?':'When do you want to sell?','जल्दी':'Urgently','सही rate मिलने पर':'When I get the right rate','भेजें':'Send','कृपया 10 अंकों का mobile number लिखें।':'Please enter a 10-digit mobile number.','धन्यवाद! नीचे का button दबाकर WhatsApp में message send करें, तभी आपकी जानकारी हम तक पहुँचेगी।':'Thank you! Tap the button below and send the message in WhatsApp. Your details reach us only after you send it.','नई enquiry (YouTube assistant)':'New enquiry (YouTube assistant)','WhatsApp पर भेजें':'Send on WhatsApp','फिर से शुरू करें':'Start again'};
+const t=s=>en&&EN[s]||s;
+const first={k:'काम',q:'नमस्ते! आप plot खरीदना चाहते हैं या बेचना?',o:['खरीदना है','बेचना है']};
+const sector={k:'Sector',q:'किस sector में?',o:['YEIDA Sector 18','YEIDA Sector 20','Greater Noida','कोई और']};
+const size={k:'Plot size',q:'Plot का size क्या है? (sq. metre)',t:'जैसे 120 या 200'};
+const end=[{k:'नाम',q:'आपका नाम?',t:'नाम लिखें'},{k:'Mobile',q:'आपका mobile number?',t:'10 अंकों का number',phone:1}];
+const buy=[sector,size,{k:'Budget',q:'आपका budget कितना है?',t:'जैसे 50 लाख'},{k:'कब तक',q:'कब तक खरीदना चाहते हैं?',o:['1 महीने में','3 महीने में','अभी जानकारी ले रहे हैं']},...end];
+const sell=[sector,size,{k:'Expected rate',q:'आपको क्या rate या कीमत चाहिए?',t:'जैसे 60 लाख'},{k:'कब तक',q:'कब तक बेचना चाहते हैं?',o:['जल्दी','3 महीने में','सही rate मिलने पर']},...end];
+
+function say(t,me){const d=document.createElement('div');d.className='m'+(me?' u':'');d.textContent=t;log.appendChild(d)}
+function btn(t,f){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;box.appendChild(b)}
+function ask(){
+  const s=steps[i];box.textContent='';
+  if(!s)return finish();
+  say(t(s.q));
+  if(s.o)s.o.forEach(o=>btn(t(o),()=>answer(o)));
+  else{
+    const inp=document.createElement('input');inp.placeholder=t(s.t);inp.setAttribute('aria-label',t(s.q));
+    if(s.phone)inp.inputMode='tel';
+    const err=document.createElement('div');err.id='err';
+    const go=()=>{let v=inp.value.trim();if(!v)return;
+      if(s.phone){v=v.replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,'');if(!/^\d{10}$/.test(v)){err.textContent=t('कृपया 10 अंकों का mobile number लिखें।');return}}
+      answer(v)};
+    inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};
+    box.appendChild(inp);btn(t('भेजें'),go);box.appendChild(err);
+  }
+  box.scrollIntoView({block:'nearest'});
+}
+function answer(v){
+  const shown=steps[i].o?t(v):v;say(shown,true);data.push(t(steps[i].k)+': '+shown);
+  if(i===0)steps=[first,...(v==='खरीदना है'?buy:sell)];
+  i++;ask();
+}
+function finish(){
+  say(t('धन्यवाद! नीचे का button दबाकर WhatsApp में message send करें, तभी आपकी जानकारी हम तक पहुँचेगी।'));
+  const a=document.createElement('a');a.className='send';a.target='_blank';a.rel='noopener';
+  a.href='https://wa.me/'+PHONE+'?text='+encodeURIComponent(t('नई enquiry (YouTube assistant)')+'\n'+data.join('\n'));
+  a.textContent=t('WhatsApp पर भेजें');box.appendChild(a);
+  btn(t('फिर से शुरू करें'),start);
+  box.scrollIntoView({block:'nearest'});
+}
+function start(){data=[];steps=[first];i=0;log.textContent='';ask()}
+document.getElementById('lang').onclick=e=>{en=!en;e.target.textContent=en?'हिंदी':'English';document.documentElement.lang=en?'en':'hi';start()};
+start();
+</script>
+</body>
+</html>
